@@ -260,6 +260,9 @@ export default function RegistrarUsuario() {
         const video = videoRef.current;
         const canvas = canvasRef.current;
         if (!video || video.videoWidth === 0 || !canvas) return;
+        // Sin el primer cuadro (readyState < 3) face-api se queda esperando un
+        // evento que un <video> nunca dispara y la detección se traba.
+        if (video.readyState < 3) return;
 
         const deteccion = await obtenerDeteccionRapida();
         const ctx = canvas.getContext('2d');

@@ -805,6 +805,10 @@ export default function Home() {
         const canvas = canvasRef.current;
 
         if (!video || video.videoWidth === 0 || video.videoHeight === 0) return;
+        // En celulares la cámara informa su tamaño antes de entregar el primer
+        // cuadro. Con readyState < 3 face-api espera un evento "load" que un
+        // <video> nunca dispara: el análisis quedaba trabado hasta recargar.
+        if (video.readyState < 3) return;
         if (!canvas) return;
 
         // Solo pedir expresiones si el reto activo es "Sonreír" y su red ya

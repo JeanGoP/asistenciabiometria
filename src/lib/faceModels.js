@@ -34,16 +34,22 @@ function origenModelos() {
   return origenPromise;
 }
 
-// Carga una red desde el origen elegido y, si la CDN falla a mitad de camino,
-// desde el servidor.
+// Carga una red desde el origen elegido. Si falla, o si se queda pegada (una
+// descarga detenida no da error), la pide también al otro origen y usa la que
+// termine primero.
+const ESPERA_RED_MS = 12000;
+
 async function cargarRed(red) {
   const origen = await origenModelos();
-  try {
-    await red.loadFromUri(origen);
-  } catch (err) {
-    if (origen === MODELOS_LOCAL) throw err;
-    await red.loadFromUri(MODELOS_LOCAL);
-  }
+  const otro = origen === MODELOS_CDN ? MODELOS_LOCAL : MODELOS_CDN;
+  const principal = red.loadFromUri(origen);
+  let timer;
+  const espera = new Promise((resolve) => {
+    timer = setTimeout(resolve, ESPERA_RED_MS, false);
+  });
+  const lista = await Promise.race([principal.then(() => true, () => false), espera]);
+  clearTimeout(timer);
+  if (!lista) await Promise.any([principal, red.loadFromUri(otro)]);
 }
 
 // Rostro sintético dibujado con primitivas de canvas — NO es una fotografía de
